@@ -1,0 +1,15 @@
+[Unit]
+Description=CapTrader — daily SQLite backup timer
+Documentation=file://%h/projects/trader/docs/CHANGE_HYPOTHESIS.md
+
+[Timer]
+# Daily snapshot at 22:30 local time — after the final scan window closes but
+# well before the next pre-market scan. Persistent=true makes the timer
+# catch up if the machine was off at the scheduled moment.
+OnCalendar=*-*-* 22:30:00
+RandomizedDelaySec=600
+Persistent=true
+Unit=captrader-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* -------------------------------------------------------------------------- */
+/* brand design language — CH-021 dashboard visual overhaul.                  */
+/* Light/dark via next-themes (class strategy on <html>). Mode-flip paper/live */
+/* via [data-mode] on <html> (overrides semantic --accent/--positive/--negative*/
+/* -------------------------------------------------------------------------- */
+
+:root {
+  /* brand gold scale. */
+  --brand-gold-50: 251 247 235;   /* #fbf7eb cream */
+  --brand-gold-100: 246 237 207;
+  --brand-gold-400: 230 194 91;
+  --brand-gold-500: 212 175 55;   /* #d4af37 — primary accent */
+  --brand-gold-600: 184 146 34;
+  --brand-gold-700: 138 110 25;
+
+  /* Status palette. */
+  --emerald-500: 16 185 129;
+  --red-500: 239 68 68;
+
+  /* Live-mode warning accent (crimson). */
+  --crimson-500: 220 38 38;
+
+  /* Mode-flip semantic aliases — overridden by [data-mode] below. */
+  --accent: var(--brand-gold-500);
+  --positive: var(--emerald-500);
+  --negative: var(--red-500);
+}
+
+/* Paper mode (default): gold accent. */
+[data-mode="paper"] {
+  --accent: var(--brand-gold-500);
+}
+
+/* Live mode: accent flips to crimson, warning stripe across the top. */
+[data-mode="live"] {
+  --accent: var(--crimson-500);
+}
+
+[data-mode="live"] body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgb(var(--crimson-500)) 0,
+    rgb(var(--crimson-500)) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  z-index: 100;
+  pointer-events: none;
+}
+
+/* Base body — light cream / dark gray-950. */
+body {
+  background-color: rgb(var(--brand-gold-50));
+  color: rgb(17 24 39); /* gray-900 */
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  min-height: 100vh;
+}
+
+html.dark body {
+  background-color: rgb(3 7 18); /* gray-950 */
+  color: rgb(243 244 246); /* gray-100 */
+}
+
+main {
+  position: relative;
+  z-index: 1;
+}
+
+/* Block cursor — used on the equity headline. */
+.cursor-blink::after {
+  content: "█";
+  display: inline-block;
+  margin-left: 0.15em;
+  color: rgb(var(--accent));
+  animation: blink 1.2s steps(2, start) infinite;
+  font-family: var(--font-sans), ui-monospace, monospace;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Component utility classes — repeated UI patterns DRY'd up here so the      */
+/* component markup stays readable. Each one is used 3+ times.                */
+/* -------------------------------------------------------------------------- */
+@layer components {
+  .pill {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset;
+  }
+
+  .card-heading {
+    @apply text-base font-semibold text-gray-900 dark:text-white lg:text-lg;
+  }
+
+  .text-strong {
+    @apply text-gray-900 dark:text-gray-100;
+  }
+
+  .text-body {
+    @apply text-gray-700 dark:text-gray-300;
+  }
+
+  .text-muted {
+    @apply text-gray-500 dark:text-gray-400;
+  }
+
+  .label-muted {
+    @apply text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400;
+  }
+
+  .row-divide {
+    @apply border-t border-gray-100 first:border-t-0 dark:border-white/[0.05];
+  }
+
+  .divide-card {
+    @apply divide-gray-100 dark:divide-white/[0.08];
+  }
+}

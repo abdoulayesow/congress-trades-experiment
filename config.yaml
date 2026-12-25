@@ -1,0 +1,82 @@
+# CapTrader Configuration
+# All values validated by Pydantic on startup.
+# Invalid values produce clear error messages.
+
+# --- Schedule ---
+schedule:
+  # Times to scan for new congress signals (ET).
+  # Both times must fall inside the regular US session [09:30, 16:00) — orders
+  # submitted earlier sit in Alpaca's pre-market queue past our 60s fill poll
+  # and trade rows stamp as 'failed' with no trailing stop (CH-014 2026-05-19,
+  # which moved 08:00 → 09:35 after the MRVL Day-6 broker timeouts).
+  scan_times:
+    - "09:35"
+    - "13:00"
+  timezone: "US/Eastern"
+  market_days_only: true
+
+# --- Congress Data Filters ---
+congress:
+  min_amount: 1000               # Minimum transaction amount ($). CH-006 2026-05-11: 15000 → 1000. Quiver Schedule-A bucket floor is $1,001; this opens the full bucket spectrum. Rationale: docs/RISK_RESEARCH.md §3.3 (threshold was research-arbitrary) and PHASE1_RETROSPECTIVE.md H6 (~1477 amount-stage rejections during Phase 1).
+  max_disclosure_age_days: 14    # Max days since disclosure date
+  transaction_types:
+    - "Purchase"                 # Purchases only for MVP
+  convergence_threshold: 2       # CH-022 2026-06-26: post-demotion this is a LOGGING trigger only (label_convergence still uses it to log elevated-cluster lines). The gate behavior is controlled by enforce_convergence below.
+  enforce_convergence: false     # CH-022 2026-06-26: true → false. Demotes convergence from gate to non-gating Claude prompt context. RISK_RESEARCH.md §6 line 98 — politician-quality (H2) is the binding-constraint candidate; convergence stays as additive evidence in the v3 prompt per CH-008 citations.
+  politician_min_win_rate: 0.0   # CH-022 2026-06-26: filed inert at 0.0 (admit any non-negative track record); tighten in follow-up CH after first observation window. RISK_RESEARCH.md §6 line 98 (H2 most promising untested direction post-CH-006).
+  politician_min_sample_purchases: 5  # Below this sample count, neutral-prior admit (don't penalize new entrants). 5 chosen to require a meaningful track-record sample before the gate fires.
+
+# --- Technical Filters ---
+technical:
+  ma_trend_period: 50            # Price must be above this SMA
+  ma_momentum_fast: 10           # Fast MA for momentum crossover
+  ma_momentum_slow: 30           # Slow MA (fast must be above slow)
+  rsi_period: 14
+  rsi_lower: 35                  # RSI must be above this (not oversold)
+  rsi_upper: 65                  # RSI must be below this (not overbought)
+  volume_ratio_min: 0.7          # Current volume / 20-day avg volume. CH-018 2026-06-01: 1.0 → 0.7. NO RESEARCH ANCHOR — the former "RISK_RESEARCH §3.2 envelope (0.7–1.5x)" citation was wrong (that section is about trailing stops; no volume envelope exists). Explicit documented deviation. See CH-030: this ratio is also currently MEASURED wrong (in-progress daily bar). Phase 1-extended Days 7–9 showed 5 consecutive scans rejecting 17 candidates at this gate; verdicts CH-011/014/015 all landed on volume as the binding choke.
+  atr_period: 14
+  earnings_blackout_days: 5      # Skip if earnings within N trading days
+
+# --- Risk Parameters ---
+risk:
+  max_risk_per_trade_pct: 2.0    # Max % of equity risked per trade
+  max_open_positions: 5
+  max_portfolio_heat_pct: 10.0   # Sum of all position risks as % equity
+  max_position_size_pct: 20.0    # Max single position as % of equity
+  max_trades_per_week: 3
+  drawdown_warning_pct: 10.0     # Yellow alert threshold
+  drawdown_critical_pct: 15.0    # Red alert threshold
+  drawdown_halt_pct: 20.0        # Auto-halt, no new trades
+  trailing_stop_pct: 15.0        # Default trailing stop %
+  use_atr_stops: false           # Use ATR-based stops instead of %
+  atr_stop_multiplier: 2.0      # ATR * this = stop distance
+
+# --- Claude Settings ---
+claude:
+  model: "claude-opus-4-7"
+  decision_prompt_version: "v3"  # CH-022 2026-06-26: v2 → v3. Reframes convergence as context (not pre-filter) since enforce_convergence flipped to false same commit; v3 instructs Claude to reason about politician track record + convergence together instead of assuming upstream pre-filtering.
+  reflection_prompt_version: "v2"
+  confidence_threshold: 0.6      # CH-010 2026-05-18: 0.7 → 0.6 (per RISK_RESEARCH §3.4 selective-execution envelope)
+  api_timeout_seconds: 30
+  max_retries: 3
+
+# --- Execution Settings ---
+# Paper/live mode is controlled exclusively by ALPACA_PAPER in .env and --live flag
+execution:
+  # Global kill-switch for opening NEW positions. When false the scan stops
+  # ENTIRELY: since CH-048 (2026-10-17) the gate sits above Step 1, so no
+  # screening, no storage, no Claude evaluation and no Quiver or Alpaca quota
+  # spent — the stored signal series ends rather than staying continuous.
+  # Layer 3 (weekly reflection) is skipped as well; Layer 2 (post-trade
+  # reflection) is NEVER gated.
+  #   CORRECTION 2026-10-19: this comment described CH-040's gate, which sat
+  #   above Step 4 and deliberately kept Steps 1-3 running. CH-048 reversed
+  #   that the same day and this text was not swept with it — the second time
+  #   this comment has survived a gate move (CH-040's own review caught the
+  #   first).
+  # Existing positions keep their stops and stay monitored.
+  # Set false 2026-08-01 pending the integrity block (strategy review, T5).
+  enabled: false
+  default_time_in_force: "day"   # For buy orders
+  stop_time_in_force: "gtc"     # For trailing stop orders

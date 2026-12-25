@@ -1,0 +1,11 @@
+The MIT licence in LICENSE covers the source code and documentation in this
+repository. It does not cover the working title "CapTrader".
+
+This project is not affiliated with any broker or company named CapTrader.
+
+No market data or congressional-disclosure data is distributed here. To run
+the code you need your own Quiver Quantitative, Alpaca, Finnhub and
+Anthropic accounts, and you must follow each provider's terms. Those names
+are trademarks of their owners.
+
+Nothing in this repository is investment advice.

@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # docs-check derives each document's LIVE / CLOSED-ERA status from
+          # `git log -1`, and checkout's default depth of 1 gives every file the
+          # same commit date — which would make the rendered docs index differ
+          # from the committed one on every run.
+          fetch-depth: 0
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: pytest --tb=short -q
+
+      # The point of this check is that something runs it. A `make` target
+      # nobody invokes is the shape `feedback_a_note_to_a_human_is_not_a_control`
+      # warns about — CH-035's remedy was a comment in a script header and it
+      # failed within a day. Exits 7 when a documented claim contradicts the
+      # repository, 5 if the check itself could not run.
+      - name: Check documented claims
+        run: python -m scripts.check_doc_claims
+
+  dashboard:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: dashboard
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build

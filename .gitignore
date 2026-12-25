@@ -1,0 +1,84 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment secrets
+.env
+
+# SQLite databases (and any out-of-band backup snapshots that bypass *.db)
+*.db
+# WAL sidecars: untracked they are removed by a plain `git clean -fd`, which
+# under CH-032 condition 6 could discard committed-but-uncheckpointed writes to
+# captrader.db while the service holds the WAL open.
+*.db-wal
+*.db-shm
+*.sqlite3
+*.bak
+*.db.bak
+*.db.bak-*
+
+# Logs
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Distribution
+*.whl
+*.tar.gz
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Runtime markers
+.live_confirmed
+
+# CapTrader local DB backups (CH-004 daily snapshots)
+backups/
+
+# Claude Code — per-machine tooling settings
+.claude/settings.local.json
+.claude/statusline.sh
+.claude/statusline-*.sh
+
+# Claude Code — session summaries (private working notes)
+.claude/summaries/
+
+# CapTrader dashboard (Next.js subdir — built artifacts and tooling)
+dashboard/node_modules/
+dashboard/.next/
+dashboard/.vercel/
+dashboard/out/
+dashboard/coverage/
+dashboard/.env
+dashboard/.env.local
+dashboard/.env*.local
+dashboard/tsconfig.tsbuildinfo
+.vercel
+
+# research harness caches — regenerable, large
+research/data/cache/
+research/studies/*.csv
+
+# CH-033 — governance marker authorizing entries; never committed
+.execution_authorized
+
+# SEC insider purchases, parsed (31MB) — regenerable from the SHA-256 manifest beside it
+research/data/archive/insider_purchases.csv.gz

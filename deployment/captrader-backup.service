@@ -1,0 +1,25 @@
+[Unit]
+Description=CapTrader — daily SQLite backup
+Documentation=file://%h/projects/trader/docs/CHANGE_HYPOTHESIS.md
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/projects/trader
+# CH-035: backups must not live inside the tree they protect. /data is a
+# separate physical disk on the Omen (nvme0n1; the repo is on nvme1n1), so this
+# survives both a working-tree accident and a single-disk failure. backup.sh
+# refuses any destination inside $REPO_ROOT regardless of what is set here, and
+# falls back to ~/.local/share/captrader/backups if this is unset.
+Environment=CAPTRADER_BACKUP_DIR=/data/captrader-backups
+ExecStart=%h/projects/trader/deployment/backup.sh
+# The DB is backed up daily; the 1.2 GB of bar caches and study archives on
+# CH-032 condition 6's must-not-delete list are NOT — they are archived by a
+# one-shot, because they only change when a study runs. That left the script's
+# header asking a human to re-run it, and for six weeks nobody did. This checks
+# the claim instead of trusting it: no `-` prefix, so a stale archive marks the
+# unit failed and shows up in `systemctl --user status captrader-backup`.
+ExecStartPost=%h/projects/trader/deployment/archive_artifacts.sh --check
+StandardOutput=journal
+StandardError=journal
+Nice=10
