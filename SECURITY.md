@@ -14,6 +14,16 @@ The `dashboard/` code is published as it was. Do not deploy it as is:
   so a captured request can be replayed.
 - The middleware lets any path that contains a dot through without a session.
 
+## Known weaknesses in the agent hooks
+
+The hook scripts that guarded the coding agents are published as they were.
+Do not rely on them:
+
+- `.claude/hooks/block-dangerous-commands.js` approves some commands with a
+  warning instead of asking the person.
+- `.agents/hooks/guard.py` blocks writes by a list of forbidden paths, and the
+  list does not include `.claude/`.
+
 ## Dependencies
 
 Dependency versions are those of late 2026 and will not be updated. Security
